@@ -226,7 +226,7 @@
     {
       "id": "combine",
       "title": "Combine model posteriors",
-      "detail": "Equal-weight RMS of both models; store values ≥0.01 sparsely and keep dense values for pair scores.",
+      "detail": "Equal-weight root mean square of both models; store values ≥0.01 sparsely; keep dense values for pair scores.",
       "methods": [],
       "condition": "If N≥2",
       "drops": null,
@@ -296,7 +296,7 @@
     {
       "id": "blend",
       "title": "Blend raw and profile results",
-      "detail": "RMS-mix saved raw and profile posteriors 1:1; average their independently maximised pair scores.",
+      "detail": "Mix saved raw and profile posteriors 1:1 by root mean square; average independently maximised pair scores.",
       "methods": [],
       "condition": "If pass 2",
       "drops": null,
@@ -434,7 +434,7 @@
     {
       "id": "consistency",
       "title": "Transform pair support",
-      "detail": "Two weighted third-sequence updates on existing cells; factor 0.03 and prune 0.01 cutoffs track mass.",
+      "detail": "Two weighted third-sequence updates on stored cells; factor/prune cutoffs 0.03/0.01 scale with posterior mass.",
       "methods": [
         "residue_scoring/consistency_scores/consistency_transformation"
       ],

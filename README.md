@@ -22,18 +22,12 @@ Rank 1 of 26 in the msa Software Ranking, feed of 2026-11-11.
 
 *Figure 1. How PosteriorWeaveGPU works. Steps of the default run in the benchmark, summarised by an LLM from the benchmarked source, each anchored to code lines. Tags name the ontology slot.*
 
-With its default settings, the C++17 and CUDA implementation combines pair-HMM match posteriors based on BLOSUM62 with an affine-gap partition-function model using Gonnet250 scores.
-It merges the two posterior matrices by their root mean square and retains sparse entries using an initial cutoff of 0.01.
-Maximum-expected-accuracy pair scores define a UPGMA guide tree and sequence weights.
-Two weighted consistency passes precede profile rescoring and a second tree and consistency stage.
-CPU progressive alignment maximizes weighted posterior column scores; iterative refinement is disabled by default.
-By default, CUDA handles pairwise forward/backward calculations and sparse consistency when estimated pair-DP work reaches 40 million cells across models and passes.
-Smaller inputs use CPU paths.
-Oversized pairs, sparse-output overflow and CUDA failures can cause GPU retries or CPU recomputation.
-The build can fall back to a CPU-only binary.
-Each alignment attempt has a 3000-second limit when the timeout utility is available.
-Errors or empty output trigger a CPU retry unless the first attempt timed out; final failure can emit gap-padded, unaligned sequences without that timeout.
-Output preserves input order.
+- Merge BLOSUM62 pair-HMM and Gonnet250 partition-function posteriors by root mean square, using an initial cutoff of 0.01
+- Derive a UPGMA guide tree and sequence weights from maximum-expected-accuracy pair scores
+- Rescore profiles after two weighted consistency passes and before a second tree and consistency stage
+- Align profiles on the CPU with weighted posterior scores, without iterative refinement by default
+- Use CUDA by default from 40 million estimated pair-DP cells, with GPU retries or CPU fallbacks on failures
+- Emit gap-padded, unaligned sequences as a possible final fallback
 
 ## Design compared with established tools
 

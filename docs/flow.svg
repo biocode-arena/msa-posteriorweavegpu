@@ -54,8 +54,8 @@
 <rect x="16" y="609" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
 <text x="28" y="628.96" font-size="11" fill="#56657a" font-weight="600">If N≥2</text>
 <text x="28" y="651.04" font-size="14" fill="#202c3a" font-weight="600">Combine model posteriors</text>
-<text x="28" y="671.32" font-size="12" fill="#56657a">Equal-weight RMS of both models; store values ≥0.01 sparsely and</text>
-<text x="28" y="686.32" font-size="12" fill="#56657a">keep dense values for pair scores.</text>
+<text x="28" y="671.32" font-size="12" fill="#56657a">Equal-weight root mean square of both models; store values ≥0.01</text>
+<text x="28" y="686.32" font-size="12" fill="#56657a">sparsely; keep dense values for pair scores.</text>
 </g>
 <g data-stage="accuracy">
 <rect x="16" y="722" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
@@ -68,7 +68,7 @@
 <rect x="16" y="835" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
 <text x="28" y="854.96" font-size="11" fill="#56657a" font-weight="600">If pass 2</text>
 <text x="28" y="877.04" font-size="14" fill="#202c3a" font-weight="600">Blend raw and profile results</text>
-<text x="28" y="897.32" font-size="12" fill="#56657a">RMS-mix saved raw and profile posteriors 1:1; average their</text>
+<text x="28" y="897.32" font-size="12" fill="#56657a">Mix saved raw and profile posteriors 1:1 by root mean square; average</text>
 <text x="28" y="912.32" font-size="12" fill="#56657a">independently maximised pair scores.</text>
 </g>
 <g data-stage="distance">
@@ -96,8 +96,8 @@
 <rect x="16" y="1287" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
 <text x="28" y="1306.96" font-size="11" fill="#56657a" font-weight="600">Residue scoring · If N≥3</text>
 <text x="28" y="1329.04" font-size="14" fill="#202c3a" font-weight="600">Transform pair support</text>
-<text x="28" y="1349.32" font-size="12" fill="#56657a">Two weighted third-sequence updates on existing cells; factor 0.03</text>
-<text x="28" y="1364.32" font-size="12" fill="#56657a">and prune 0.01 cutoffs track mass.</text>
+<text x="28" y="1349.32" font-size="12" fill="#56657a">Two weighted third-sequence updates on stored cells; factor/prune</text>
+<text x="28" y="1364.32" font-size="12" fill="#56657a">cutoffs 0.03/0.01 scale with posterior mass.</text>
 </g>
 <g data-stage="assemble">
 <rect x="16" y="1408" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
