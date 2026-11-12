@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="1585" viewBox="0 0 480 1585" font-family="Inter, -apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, &#x27;Liberation Sans&#x27;, sans-serif" role="img" aria-labelledby="figure-title figure-description">
+<title id="figure-title">How PosteriorWeaveGPU works</title>
+<desc id="figure-description">PosteriorWeaveGPU, msa: 12 stages of the default run, with code evidence.</desc>
+<rect x="0.5" y="0.5" width="479" height="1584" fill="#ffffff" stroke="#d5dde1" rx="8"/>
+<text x="16" y="29.4" font-size="15" fill="#202c3a" font-weight="600">PosteriorWeaveGPU</text>
+<text x="16" y="49.32" font-size="12" fill="#56657a">msa · default run as benchmarked</text>
+<defs><marker id="arrow" markerWidth="7" markerHeight="6" refX="7" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L7,3 L0,6 Z" fill="#56657a"/></marker></defs>
+<rect x="8" y="242" width="464" height="1142" fill="#edf2f3" rx="6" data-loop="0"/>
+<path d="M240,222 V270" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,359 V383" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,472 V496" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,585 V609" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,698 V722" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,811 V835" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,924 V948" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,1037 V1061" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,1150 V1174" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,1263 V1287" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,1376 V1408" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,1497 V1521" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,112 V136" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)" data-first-input="proteins"/>
+<rect x="34" y="248" width="164.16" height="16" fill="#edf2f3"/>
+<path d="M27,253 A6,6 0 1,0 28,258 M27,253 l-4,-1 m4,1 l-1,4" fill="none" stroke="#56657a" stroke-width="1.2"/>
+<text x="36" y="259.96" font-size="11" fill="#56657a">2 passes if N≥3; otherwise 1</text>
+<g data-stage="read">
+<rect x="16" y="136" width="448" height="86" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="157.04" font-size="14" fill="#202c3a" font-weight="600">Read and encode sequences</text>
+<text x="28" y="177.32" font-size="12" fill="#56657a">Read N protein sequences; strip gap symbols and whitespace; encode</text>
+<text x="28" y="192.32" font-size="12" fill="#56657a">residues for scoring.</text>
+<text x="28" y="206.96" font-size="11" fill="#56657a">Drops: input gaps and whitespace</text>
+</g>
+<g data-stage="profiles">
+<rect x="16" y="270" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="289.96" font-size="11" fill="#56657a" font-weight="600">Residue scoring · If pass 2</text>
+<text x="28" y="312.04" font-size="14" fill="#202c3a" font-weight="600">Build profile emission scores</text>
+<text x="28" y="332.32" font-size="12" fill="#56657a">Weight self by 3w, neighbours by posterior × w; normalise profiles;</text>
+<text x="28" y="347.32" font-size="12" fill="#56657a">use 1.2× mean table scores.</text>
+</g>
+<g data-stage="hmm">
+<rect x="16" y="383" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="402.96" font-size="11" fill="#56657a" font-weight="600">Residue scoring · Gap model · If N≥2</text>
+<text x="28" y="425.04" font-size="14" fill="#202c3a" font-weight="600">Compute HMM match marginals</text>
+<text x="28" y="445.32" font-size="12" fill="#56657a">BLOSUM62 pair HMM: two gap states per direction;</text>
+<text x="28" y="460.32" font-size="12" fill="#56657a">forward/backward marginals; end extension 0.97.</text>
+</g>
+<g data-stage="affine">
+<rect x="16" y="496" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="515.96" font-size="11" fill="#56657a" font-weight="600">Residue scoring · Gap model · If N≥2</text>
+<text x="28" y="538.04" font-size="14" fill="#202c3a" font-weight="600">Compute affine-gap marginals</text>
+<text x="28" y="558.32" font-size="12" fill="#56657a">GONNET250 × 0.87; gaps open at 4.4, extend at 0.2 (ends 0.05); sum</text>
+<text x="28" y="573.32" font-size="12" fill="#56657a">paths for match marginals.</text>
+</g>
+<g data-stage="combine">
+<rect x="16" y="609" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="628.96" font-size="11" fill="#56657a" font-weight="600">If N≥2</text>
+<text x="28" y="651.04" font-size="14" fill="#202c3a" font-weight="600">Combine model posteriors</text>
+<text x="28" y="671.32" font-size="12" fill="#56657a">Equal-weight RMS of both models; store values ≥0.01 sparsely and</text>
+<text x="28" y="686.32" font-size="12" fill="#56657a">keep dense values for pair scores.</text>
+</g>
+<g data-stage="accuracy">
+<rect x="16" y="722" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="741.96" font-size="11" fill="#56657a" font-weight="600">If N≥2</text>
+<text x="28" y="764.04" font-size="14" fill="#202c3a" font-weight="600">Score monotone residue matches</text>
+<text x="28" y="784.32" font-size="12" fill="#56657a">Maximise the sum of dense match posteriors along a monotone path,</text>
+<text x="28" y="799.32" font-size="12" fill="#56657a">with zero gap costs.</text>
+</g>
+<g data-stage="blend">
+<rect x="16" y="835" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="854.96" font-size="11" fill="#56657a" font-weight="600">If pass 2</text>
+<text x="28" y="877.04" font-size="14" fill="#202c3a" font-weight="600">Blend raw and profile results</text>
+<text x="28" y="897.32" font-size="12" fill="#56657a">RMS-mix saved raw and profile posteriors 1:1; average their</text>
+<text x="28" y="912.32" font-size="12" fill="#56657a">independently maximised pair scores.</text>
+</g>
+<g data-stage="distance">
+<rect x="16" y="948" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="967.96" font-size="11" fill="#56657a" font-weight="600">Pairwise distance · If N≥2</text>
+<text x="28" y="990.04" font-size="14" fill="#202c3a" font-weight="600">Convert scores to distances</text>
+<text x="28" y="1010.32" font-size="12" fill="#56657a">Use max(0, 1 − score / shorter length); assign distance 1 to pairs with</text>
+<text x="28" y="1025.32" font-size="12" fill="#56657a">an empty sequence.</text>
+</g>
+<g data-stage="tree">
+<rect x="16" y="1061" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="1080.96" font-size="11" fill="#56657a" font-weight="600">Guide tree · If N≥2</text>
+<text x="28" y="1103.04" font-size="14" fill="#202c3a" font-weight="600">Build an average-linkage tree</text>
+<text x="28" y="1123.32" font-size="12" fill="#56657a">Use UPGMA: join the nearest clusters and average child distances in</text>
+<text x="28" y="1138.32" font-size="12" fill="#56657a">proportion to leaf counts.</text>
+</g>
+<g data-stage="weights">
+<rect x="16" y="1174" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="1193.96" font-size="11" fill="#56657a" font-weight="600">Sequence weighting · If N≥2</text>
+<text x="28" y="1216.04" font-size="14" fill="#202c3a" font-weight="600">Weight sequences by branches</text>
+<text x="28" y="1236.32" font-size="12" fill="#56657a">Set w from ancestral edge length / leaf count; floor at 0.02, rescale to</text>
+<text x="28" y="1251.32" font-size="12" fill="#56657a">mean 1; N=2 uses 1.</text>
+</g>
+<g data-stage="consistency">
+<rect x="16" y="1287" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="1306.96" font-size="11" fill="#56657a" font-weight="600">Residue scoring · If N≥3</text>
+<text x="28" y="1329.04" font-size="14" fill="#202c3a" font-weight="600">Transform pair support</text>
+<text x="28" y="1349.32" font-size="12" fill="#56657a">Two weighted third-sequence updates on existing cells; factor 0.03</text>
+<text x="28" y="1364.32" font-size="12" fill="#56657a">and prune 0.01 cutoffs track mass.</text>
+</g>
+<g data-stage="assemble">
+<rect x="16" y="1408" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="1427.96" font-size="11" fill="#56657a" font-weight="600">Alignment algorithm · Assembly strategy</text>
+<text x="28" y="1450.04" font-size="14" fill="#202c3a" font-weight="600">Merge groups and write FASTA</text>
+<text x="28" y="1470.32" font-size="12" fill="#56657a">Merge tree children by weighted posterior DP with no gap cost; write</text>
+<text x="28" y="1485.32" font-size="12" fill="#56657a">FASTA, or pass a lone sequence through.</text>
+</g>
+<g data-input="proteins">
+<rect x="16" y="64" width="448" height="48" fill="#edf2f3" rx="6"/>
+<text x="240" y="84.68" font-size="13" fill="#202c3a" font-weight="600" text-anchor="middle">Proteins</text>
+<text x="240" y="101.96" font-size="11" fill="#56657a" text-anchor="middle">FASTA</text>
+</g>
+<g>
+<rect x="16" y="1521" width="448" height="48" fill="none" rx="6" stroke="#202c3a" stroke-width="1.5"/>
+<text x="240" y="1541.68" font-size="13" fill="#202c3a" font-weight="600" text-anchor="middle">Alignment</text>
+<text x="240" y="1558.96" font-size="11" fill="#56657a" text-anchor="middle">aligned FASTA</text>
+</g>
+</svg>

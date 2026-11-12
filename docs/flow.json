@@ -1,0 +1,596 @@
+{
+  "schema_version": "toolrepo-flow/1",
+  "tool": "PosteriorWeaveGPU",
+  "category": "msa",
+  "source": {
+    "files": [
+      "build.sh",
+      "run.sh",
+      "src/dp.h",
+      "src/gpu.cu",
+      "src/main.cpp",
+      "src/matrices.h"
+    ]
+  },
+  "author": {
+    "model": "gpt-6-astra",
+    "date": "2026-11-11"
+  },
+  "inputs": [
+    {
+      "id": "proteins",
+      "label": "Proteins",
+      "format": "FASTA",
+      "read": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": "alignment",
+      "label": "Alignment",
+      "format": "aligned FASTA"
+    }
+  ],
+  "stages": [
+    {
+      "id": "read",
+      "title": "Read and encode sequences",
+      "detail": "Read N protein sequences; strip gap symbols and whitespace; encode residues for scoring.",
+      "methods": [],
+      "condition": null,
+      "drops": "input gaps and whitespace",
+      "reads": [
+        "proteins"
+      ],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            142,
+            160
+          ],
+          "snippet": "std::ifstream in(fn);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            153,
+            156
+          ],
+          "snippet": "if (c == '-' || c == '.' || c == '~' || c == '+' || c == '#') continue;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            953,
+            965
+          ],
+          "snippet": "for (char c : seqs[i].res) codes.push_back(res_code(c));"
+        }
+      ]
+    },
+    {
+      "id": "profiles",
+      "title": "Build profile emission scores",
+      "detail": "Weight self by 3w, neighbours by posterior × w; normalise profiles; use 1.2× mean table scores.",
+      "methods": [
+        "residue_scoring/profile_scores/sum_of_pairs_profile"
+      ],
+      "condition": "If pass 2",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1010,
+            1010
+          ],
+          "snippet": "const int profPasses = N >= 3 ? (int)P(\"profpass\") : 0;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1182,
+            1188
+          ],
+          "snippet": "models[k].t.pscale = (float)P(\"prof_beta\");"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1196,
+            1215
+          ],
+          "snippet": "for (int q = A.rp[i]; q < A.rp[i + 1]; q++) add_code(f, cy[A.col[q]], wy * A.val[q]);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1216,
+            1226
+          ],
+          "snippet": "for (int b = 0; b < 20; b++) t += (pmode ? models[k].sub[a][b] : expf(models[k].sub[a][b])) * f[b];"
+        },
+        {
+          "file": "src/dp.h",
+          "lines": [
+            125,
+            133
+          ],
+          "snippet": "return E.pscale * (E.pmode ? s : logf(s));"
+        }
+      ]
+    },
+    {
+      "id": "hmm",
+      "title": "Compute HMM match marginals",
+      "detail": "BLOSUM62 pair HMM: two gap states per direction; forward/backward marginals; end extension 0.97.",
+      "methods": [
+        "residue_scoring/probabilistic_scores/pairwise_posterior_probability",
+        "gap_model/probabilistic_gaps/hmm_transition_gap_model"
+      ],
+      "condition": "If N≥2",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            174,
+            205
+          ],
+          "snippet": "M.tMM = (float)log(1 - 2 * d1 - 2 * d2);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            185,
+            203
+          ],
+          "snippet": "if (et > 0) M.tIIe[1] = (float)log(std::max(et, e2));"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            268,
+            305
+          ],
+          "snippet": "pv = expf(FM[idx] + cur[i] - Z);"
+        },
+        {
+          "file": "src/dp.h",
+          "lines": [
+            151,
+            160
+          ],
+          "snippet": "fM = e + lse5(a0, a1, a2, a3, a4);"
+        },
+        {
+          "file": "src/gpu.cu",
+          "lines": [
+            53,
+            75
+          ],
+          "snippet": "pv = expf(FM[idx] + cur[i] - Z);"
+        }
+      ]
+    },
+    {
+      "id": "affine",
+      "title": "Compute affine-gap marginals",
+      "detail": "GONNET250 × 0.87; gaps open at 4.4, extend at 0.2 (ends 0.05); sum paths for match marginals.",
+      "methods": [
+        "residue_scoring/probabilistic_scores/pairwise_posterior_probability",
+        "gap_model/gap_costs/affine_gap_penalty",
+        "gap_model/gap_costs/terminal_gap_discount"
+      ],
+      "condition": "If N≥2",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            207,
+            227
+          ],
+          "snippet": "M.tMI[0] = -(float)PP(\"go\");"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            222,
+            227
+          ],
+          "snippet": "M.tIIe[0] = PP(\"geterm\") >= 0 ? -(float)PP(\"geterm\") : M.tII[0];"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            268,
+            305
+          ],
+          "snippet": "const float Z = final_Z(M, R + ((n + m) % 3) * rst, st, n);"
+        },
+        {
+          "file": "src/dp.h",
+          "lines": [
+            151,
+            160
+          ],
+          "snippet": "fM = e + lse3(a0, a1, a2);"
+        }
+      ]
+    },
+    {
+      "id": "combine",
+      "title": "Combine model posteriors",
+      "detail": "Equal-weight RMS of both models; store values ≥0.01 sparsely and keep dense values for pair scores.",
+      "methods": [],
+      "condition": "If N≥2",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            243,
+            248
+          ],
+          "snippet": "if (!(w0 > 0 && w0 < 1) || K < 2) w0 = 1.0 / K;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            303,
+            314
+          ],
+          "snippet": "if (combine) acc = sqrtf(acc);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            310,
+            314
+          ],
+          "snippet": "if (acc >= cutoff) out.push_back(Entry{i, j, acc});"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1169,
+            1176
+          ],
+          "snippet": "for (size_t p = 0; p < jobs.size(); p++) S1[p] = S[(size_t)jp[p].first * N + jp[p].second];"
+        }
+      ]
+    },
+    {
+      "id": "accuracy",
+      "title": "Score monotone residue matches",
+      "detail": "Maximise the sum of dense match posteriors along a monotone path, with zero gap costs.",
+      "methods": [],
+      "condition": "If N≥2",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            318,
+            327
+          ],
+          "snippet": "for (int i = lo; i <= hi; i++) cur[i] = mea_cell(i, d - i, p1, p2, PO[off + (i - lo)]);"
+        },
+        {
+          "file": "src/dp.h",
+          "lines": [
+            255,
+            266
+          ],
+          "snippet": "if (i >= 1 && j >= 1) v = p2[i - 1] + post;"
+        }
+      ]
+    },
+    {
+      "id": "blend",
+      "title": "Blend raw and profile results",
+      "detail": "RMS-mix saved raw and profile posteriors 1:1; average their independently maximised pair scores.",
+      "methods": [],
+      "condition": "If pass 2",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1226,
+            1235
+          ],
+          "snippet": "combine_smat(S1[p], S[(size_t)x * N + y], O, profComb, wa, wb, cutoff);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1228,
+            1235
+          ],
+          "snippet": "mea[p] = wa * mea1[p] + wb * mea[p];"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            385,
+            400
+          ],
+          "snippet": "float v = mode == 2 ? sqrtf(wa * va * va + wb * vb * vb) : wa * va + wb * vb;"
+        }
+      ]
+    },
+    {
+      "id": "distance",
+      "title": "Convert scores to distances",
+      "detail": "Use max(0, 1 − score / shorter length); assign distance 1 to pairs with an empty sequence.",
+      "methods": [
+        "pairwise_distance/alignment_based/pairwise_alignment_score"
+      ],
+      "condition": "If N≥2",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1109,
+            1118
+          ],
+          "snippet": "double d = 1.0 - mea[p] / std::min(len[x], len[y]);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1112,
+            1118
+          ],
+          "snippet": "if (x != y && (len[x] == 0 || len[y] == 0)) dist[(size_t)x * N + y] = 1.0;"
+        }
+      ]
+    },
+    {
+      "id": "tree",
+      "title": "Build an average-linkage tree",
+      "detail": "Use UPGMA: join the nearest clusters and average child distances in proportion to leaf counts.",
+      "methods": [
+        "guide_tree/agglomerative_clustering/upgma"
+      ],
+      "condition": "If N≥2",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            687,
+            711
+          ],
+          "snippet": "double d = (D[(size_t)i * N + k] * ni + D[(size_t)j * N + k] * nj) / (ni + nj);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1119,
+            1121
+          ],
+          "snippet": "upgma(dist, N, T);"
+        }
+      ]
+    },
+    {
+      "id": "weights",
+      "title": "Weight sequences by branches",
+      "detail": "Set w from ancestral edge length / leaf count; floor at 0.02, rescale to mean 1; N=2 uses 1.",
+      "methods": [
+        "sequence_weighting/tree_derived_weights/tree_branch_weights"
+      ],
+      "condition": "If N≥2",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            720,
+            737
+          ],
+          "snippet": "s += (T.height[p] - T.height[nd]) / T.nleaf[nd];"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            738,
+            749
+          ],
+          "snippet": "ww[i] = std::max(ww[i] * N / s2, 0.02);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            745,
+            749
+          ],
+          "snippet": "for (int i = 0; i < N; i++) w[i] = (float)(ww[i] * N / s3);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1120,
+            1121
+          ],
+          "snippet": "if ((int)P(\"weighted\")) tree_weights(T, w);"
+        }
+      ]
+    },
+    {
+      "id": "consistency",
+      "title": "Transform pair support",
+      "detail": "Two weighted third-sequence updates on existing cells; factor 0.03 and prune 0.01 cutoffs track mass.",
+      "methods": [
+        "residue_scoring/consistency_scores/consistency_transformation"
+      ],
+      "condition": "If N≥3",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            452,
+            468
+          ],
+          "snippet": "if (zv[r] >= tau) Wr[zc[r]] += v1 * zv[r];"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            476,
+            492
+          ],
+          "snippet": "v = (wxy * A.val[q] + W[(size_t)i * m + A.col[q]]) * inv;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1132,
+            1149
+          ],
+          "snippet": "const float tau = (float)P(\"ctau\") * (cscale == 1 ? (float)sigma : 1.0f);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1151,
+            1163
+          ],
+          "snippet": "thr = cutoff * (float)sigma;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1178,
+            1178
+          ],
+          "snippet": "tree_and_consistency(true);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1238,
+            1238
+          ],
+          "snippet": "tree_and_consistency(false);"
+        }
+      ]
+    },
+    {
+      "id": "assemble",
+      "title": "Merge groups and write FASTA",
+      "detail": "Merge tree children by weighted posterior DP with no gap cost; write FASTA, or pass a lone sequence through.",
+      "methods": [
+        "alignment_algorithm/probabilistic_decoding/maximum_expected_accuracy",
+        "assembly_strategy/guide_tree_guided/progressive_profile_merging"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            796,
+            800
+          ],
+          "snippet": "for (int q = M.rp[i]; q < M.rp[i + 1]; q++) row[cy[M.col[q]]] += wt * M.val[q];"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            821,
+            845
+          ],
+          "snippet": "float best = prev[j - 1] + s[j - 1];"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1253,
+            1261
+          ],
+          "snippet": "nodeL[nd] = align_groups(C, members[a], nodeL[a], members[b], nodeL[b]);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            976,
+            978
+          ],
+          "snippet": "int L = N == 1 ? len[0] : 0;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1308,
+            1323
+          ],
+          "snippet": "for (int r = 0; r < len[i]; r++) row[C.col[i][r]] = seqs[i].res[r];"
+        }
+      ]
+    }
+  ],
+  "rows": [
+    [
+      "read"
+    ],
+    [
+      "profiles"
+    ],
+    [
+      "hmm"
+    ],
+    [
+      "affine"
+    ],
+    [
+      "combine"
+    ],
+    [
+      "accuracy"
+    ],
+    [
+      "blend"
+    ],
+    [
+      "distance"
+    ],
+    [
+      "tree"
+    ],
+    [
+      "weights"
+    ],
+    [
+      "consistency"
+    ],
+    [
+      "assemble"
+    ]
+  ],
+  "loops": [
+    {
+      "first_row": 1,
+      "last_row": 10,
+      "label": "2 passes if N≥3; otherwise 1"
+    }
+  ],
+  "bypass": []
+}
